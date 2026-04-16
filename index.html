@@ -1,0 +1,527 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arrow Crush</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #0d1224, #18284f);
+      color: white;
+      touch-action: manipulation;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .app {
+      width: min(100vw, 520px);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      text-align: center;
+      padding: 10px 8px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+    }
+    .label { font-size: 11px; opacity: 0.8; margin-bottom: 4px; }
+    .value { font-size: 19px; font-weight: 700; }.goalbar {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+}
+.goalrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.track {
+  width: 100%;
+  height: 10px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #72f6ff, #6d81ff);
+  transition: width 0.25s ease;
+}
+
+.board-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 24px;
+  box-shadow: inset 0 0 28px rgba(0,0,0,0.25);
+  padding: 10px;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+}
+.board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 6px;
+}
+.tile {
+  border: none;
+  border-radius: 18px;
+  font-size: clamp(22px, 5vw, 34px);
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(180deg, #5cc8ff, #2d74ff);
+  border: 2px solid rgba(255,255,255,0.35);
+  box-shadow: 0 8px 14px rgba(0,0,0,0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.2s ease, filter 0.2s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+.tile.up { background: linear-gradient(180deg, #6ef0b8, #1ea85b); }
+.tile.down { background: linear-gradient(180deg, #ffd66e, #dd8c18); }
+.tile.left { background: linear-gradient(180deg, #8ac7ff, #296cff); }
+.tile.right { background: linear-gradient(180deg, #ff8fbe, #dc3875); }
+.tile.single { filter: grayscale(0.3) brightness(0.85); }
+.tile.preview { transform: scale(1.04); }
+.tile.clearing {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(180deg, #ff7b54, #ff416c);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+  cursor: pointer;
+}
+.btn.alt {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+
+.message {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.35);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+  z-index: 5;
+}
+.message.show { opacity: 1; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 10, 20, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 7;
+}
+.modal {
+  width: min(92vw, 420px);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 24px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 18px 34px rgba(0,0,0,0.32);
+}
+.modal h1 { margin: 0 0 10px; font-size: 30px; }
+.modal p { margin: 10px 0; line-height: 1.5; opacity: 0.92; }
+.small { font-size: 13px; opacity: 0.8; }
+
+@media (max-width: 440px) {
+  .topbar { grid-template-columns: repeat(2, 1fr); }
+  .board-wrap { min-height: 330px; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="card"><div class="label">Level</div><div class="value" id="level">1</div></div>
+      <div class="card"><div class="label">Score</div><div class="value" id="score">0</div></div>
+      <div class="card"><div class="label">Moves</div><div class="value" id="moves">0</div></div>
+      <div class="card"><div class="label">Best</div><div class="value" id="best">0</div></div>
+    </div><div class="goalbar">
+  <div class="goalrow">
+    <span id="goalText">Clear all arrows</span>
+    <span id="leftText">Left: 0</span>
+  </div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+</div>
+
+<div class="board-wrap">
+  <div class="message" id="message">Nice!</div>
+  <div class="overlay" id="overlay"></div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="controls">
+  <button class="btn alt" id="restartBtn">Restart</button>
+  <button class="btn alt" id="sameLevelBtn">Replay Level</button>
+  <button class="btn" id="nextBtn" style="display:none;">Next Level</button>
+</div>
+
+  </div>  <script>
+    const ARROWS = ['⬅','⬆','⬇','➡'];
+    const DIRS = ['left','up','down','right'];
+    const COLORS = { '⬅':'left', '⬆':'up', '⬇':'down', '➡':'right' };
+
+    const levelEl = document.getElementById('level');
+    const scoreEl = document.getElementById('score');
+    const movesEl = document.getElementById('moves');
+    const bestEl = document.getElementById('best');
+    const goalText = document.getElementById('goalText');
+    const leftText = document.getElementById('leftText');
+    const fillEl = document.getElementById('fill');
+    const boardEl = document.getElementById('board');
+    const overlay = document.getElementById('overlay');
+    const messageEl = document.getElementById('message');
+    const restartBtn = document.getElementById('restartBtn');
+    const sameLevelBtn = document.getElementById('sameLevelBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let level = 1;
+    let score = 0;
+    let best = Number(localStorage.getItem('arrowCrushBest') || 0);
+    let moves = 0;
+    let rows = 7;
+    let cols = 6;
+    let board = [];
+    let totalAtStart = 0;
+    let busy = false;
+
+    function randArrow() {
+      return ARROWS[Math.floor(Math.random() * ARROWS.length)];
+    }
+
+    function levelConfig(lv) {
+      const r = Math.min(6 + Math.floor((lv - 1) / 8), 10);
+      const c = Math.min(5 + Math.floor((lv - 1) / 10), 8);
+      return { rows: r, cols: c };
+    }
+
+    function showMessage(text) {
+      messageEl.textContent = text;
+      messageEl.classList.add('show');
+      clearTimeout(showMessage.t);
+      showMessage.t = setTimeout(() => messageEl.classList.remove('show'), 500);
+    }
+
+    function updateHud() {
+      levelEl.textContent = level;
+      scoreEl.textContent = score;
+      movesEl.textContent = moves;
+      bestEl.textContent = best;
+      let left = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c]) left++;
+        }
+      }
+      goalText.textContent = 'Clear all arrows';
+      leftText.textContent = 'Left: ' + left;
+      const cleared = totalAtStart - left;
+      fillEl.style.width = totalAtStart ? ((cleared / totalAtStart) * 100).toFixed(1) + '%' : '100%';
+      nextBtn.style.display = left === 0 ? 'inline-block' : 'none';
+    }
+
+    function hasNeighborSame(r, c) {
+      const val = board[r][c];
+      if (!val) return false;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc] === val) return true;
+      }
+      return false;
+    }
+
+    function renderBoard(previewGroup = null) {
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      boardEl.innerHTML = '';
+      const previewSet = new Set((previewGroup || []).map(([r,c]) => `${r},${c}`));
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          const btn = document.createElement('button');
+          btn.className = 'tile';
+          if (!cell) {
+            btn.style.visibility = 'hidden';
+            btn.disabled = true;
+          } else {
+            btn.textContent = cell;
+            btn.classList.add(COLORS[cell]);
+            if (!hasNeighborSame(r, c)) btn.classList.add('single');
+            if (previewSet.has(`${r},${c}`)) btn.classList.add('preview');
+            btn.addEventListener('click', () => handleTile(r, c));
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); handleTile(r, c); }, { passive: false });
+            btn.addEventListener('mouseenter', () => {
+              if (busy) return;
+              const g = getGroup(r, c);
+              if (g.length >= 2) renderBoard(g);
+            });
+            btn.addEventListener('mouseleave', () => {
+              if (!busy) renderBoard();
+            });
+          }
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    function getGroup(sr, sc) {
+      const val = board[sr][sc];
+      if (!val) return [];
+      const stack = [[sr, sc]];
+      const seen = new Set([`${sr},${sc}`]);
+      const out = [];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      while (stack.length) {
+        const [r, c] = stack.pop();
+        out.push([r, c]);
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          const key = `${nr},${nc}`;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          if (seen.has(key)) continue;
+          if (board[nr][nc] !== val) continue;
+          seen.add(key);
+          stack.push([nr, nc]);
+        }
+      }
+      return out;
+    }
+
+    function collapseUp() {
+      for (let c = 0; c < cols; c++) {
+        const values = [];
+        for (let r = rows - 1; r >= 0; r--) {
+          if (board[r][c]) values.push(board[r][c]);
+        }
+        for (let r = rows - 1, i = 0; r >= 0; r--, i++) {
+          board[r][c] = values[i] || null;
+        }
+      }
+    }
+
+    function shiftColumns() {
+      const nonEmptyCols = [];
+      for (let c = 0; c < cols; c++) {
+        let hasAny = false;
+        for (let r = 0; r < rows; r++) {
+          if (board[r][c]) { hasAny = true; break; }
+        }
+        if (hasAny) {
+          const colData = [];
+          for (let r = 0; r < rows; r++) colData.push(board[r][c]);
+          nonEmptyCols.push(colData);
+        }
+      }
+      while (nonEmptyCols.length < cols) {
+        nonEmptyCols.push(Array(rows).fill(null));
+      }
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          board[r][c] = nonEmptyCols[c][r];
+        }
+      }
+    }
+
+    function boardHasMoves() {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c] && getGroup(r, c).length >= 2) return true;
+        }
+      }
+      return false;
+    }
+
+    function countLeft() {
+      let left = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) if (board[r][c]) left++;
+      }
+      return left;
+    }
+
+    function makeSolvableBoard() {
+      let attempts = 0;
+      do {
+        attempts++;
+        board = Array.from({ length: rows }, () => Array.from({ length: cols }, () => randArrow()));
+      } while ((!boardHasMoves() || countSinglesOnly()) && attempts < 200);
+      totalAtStart = rows * cols;
+    }
+
+    function countSinglesOnly() {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c] && getGroup(r,c).length >= 2) return false;
+        }
+      }
+      return true;
+    }
+
+    function repairBoardIfStuck() {
+      if (countLeft() === 0) return;
+      if (boardHasMoves()) return;
+      const filled = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) if (board[r][c]) filled.push([r,c]);
+      }
+      if (filled.length < 2) return;
+      const [a, b] = [filled[0], filled[1]];
+      board[b[0]][b[1]] = board[a[0]][a[1]];
+      showMessage('Shuffle');
+    }
+
+    async function handleTile(r, c) {
+      if (busy) return;
+      const group = getGroup(r, c);
+      if (group.length < 2) {
+        showMessage('Select matching arrows');
+        return;
+      }
+      busy = true;
+      moves++;
+
+      const buttons = [...boardEl.children];
+      for (const [gr, gc] of group) {
+        const index = gr * cols + gc;
+        buttons[index]?.classList.add('clearing');
+      }
+
+      await wait(180);
+
+      for (const [gr, gc] of group) board[gr][gc] = null;
+      score += group.length * 10 + Math.max(0, group.length - 2) * 5 + level * 2;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('arrowCrushBest', String(best));
+      }
+
+      collapseUp();
+      shiftColumns();
+      repairBoardIfStuck();
+      renderBoard();
+      updateHud();
+      showMessage('Cleared ' + group.length);
+
+      if (countLeft() === 0) {
+        showWin();
+      }
+      busy = false;
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function setupLevel() {
+      const cfg = levelConfig(level);
+      rows = cfg.rows;
+      cols = cfg.cols;
+      moves = 0;
+      makeSolvableBoard();
+      overlay.style.display = 'none';
+      renderBoard();
+      updateHud();
+    }
+
+    function showStart() {
+      overlay.innerHTML = `
+        <div class="modal">
+          <h1>Arrow Crush</h1>
+          <p>Tap a group of matching arrows to clear them.</p>
+          <p>After clearing, the arrows above move up and the board closes gaps, like a puzzle clearing game.</p>
+          <button class="btn" id="startBtn">Start Game</button>
+          <p class="small">Works offline with mouse, phone touch, and laptop touch screen.</p>
+        </div>`;
+      overlay.style.display = 'flex';
+      document.getElementById('startBtn').addEventListener('click', setupLevel);
+    }
+
+    function showWin() {
+      overlay.innerHTML = `
+        <div class="modal">
+          <h1>Level Clear!</h1>
+          <p>You cleared all arrows in level <strong>${level}</strong>.</p>
+          <p>Score: <strong>${score}</strong></p>
+          <button class="btn" id="continueBtn">Next Level</button>
+        </div>`;
+      overlay.style.display = 'flex';
+      document.getElementById('continueBtn').addEventListener('click', () => {
+        level++;
+        setupLevel();
+      });
+    }
+
+    restartBtn.addEventListener('click', () => {
+      level = 1;
+      score = 0;
+      setupLevel();
+    });
+
+    sameLevelBtn.addEventListener('click', () => {
+      setupLevel();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      level++;
+      setupLevel();
+    });
+
+    bestEl.textContent = best;
+    showStart();
+  </script></body>
+</html>
